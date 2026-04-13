@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: ppt-generator
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --workers 2 --threads 4 --timeout 300 --bind 0.0.0.0:$PORT app:app
+    healthCheckPath: /healthz
+    envVars:
+      - key: HF_TOKEN
+        sync: false
+      - key: HF_TEXT_MODEL
+        value: Qwen/Qwen2.5-72B-Instruct
+      - key: HF_IMAGE_MODEL
+        value: black-forest-labs/FLUX.1-schnell
+      - key: PYTHON_VERSION
+        value: 3.14.3

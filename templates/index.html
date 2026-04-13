@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Prompt to PowerPoint</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <main class="shell">
+      <section class="card">
+        <p class="kicker">Hugging Face AI</p>
+        <h1>Prompt to PowerPoint Generator</h1>
+        <p class="lead">
+          Describe your topic, then download a .pptx with AI-written slides and AI-generated images.
+        </p>
+
+        <dl class="models">
+          <div>
+            <dt>Text model</dt>
+            <dd>{{ text_model }}</dd>
+          </div>
+          <div>
+            <dt>Image model</dt>
+            <dd>{{ image_model }}</dd>
+          </div>
+        </dl>
+
+        <form id="generator-form">
+          <label for="prompt">Presentation prompt</label>
+          <textarea
+            id="prompt"
+            name="prompt"
+            rows="7"
+            placeholder="Example: Create a 6-slide presentation explaining how to start a school robotics club, with practical steps and visuals."
+            required
+          ></textarea>
+
+          <label for="slide-count">Slides ({{ min_slides }} - {{ max_slides }})</label>
+          <input
+            id="slide-count"
+            name="slide_count"
+            type="number"
+            min="{{ min_slides }}"
+            max="{{ max_slides }}"
+            value="{{ default_slides }}"
+            required
+          >
+
+          <button id="submit-btn" type="submit">Generate presentation</button>
+        </form>
+
+        <div id="status" class="status hidden"></div>
+        <a id="download-link" class="download hidden" href="#">Download PowerPoint</a>
+      </section>
+    </main>
+
+    <script>
+      const form = document.getElementById("generator-form");
+      const statusBox = document.getElementById("status");
+      const downloadLink = document.getElementById("download-link");
+      const submitBtn = document.getElementById("submit-btn");
+
+      function showStatus(message, type) {
+        statusBox.textContent = message;
+        statusBox.classList.remove("hidden", "ok", "error");
+        statusBox.classList.add(type);
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        downloadLink.classList.add("hidden");
+        submitBtn.disabled = true;
+        showStatus("Generating your presentation... this can take up to a minute.", "ok");
+
+        const body = new FormData(form);
+        try {
+          const response = await fetch("/generate", {
+            method: "POST",
+            body
+          });
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.error || "Generation failed.");
+          }
+
+          showStatus(data.message + " Click download below.", "ok");
+          downloadLink.href = data.download_url;
+          downloadLink.classList.remove("hidden");
+        } catch (error) {
+          showStatus(error.message, "error");
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
